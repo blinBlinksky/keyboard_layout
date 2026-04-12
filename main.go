@@ -22,18 +22,28 @@ func main() {
 	wg.Add(1)
 	keys := func() <-chan string {
 		keys := make(chan string)
-		ticker := time.NewTicker(1 * time.Second)
-		defer ticker.Stop()
 
 		go func() {
-			for range 10 {
-				keys <- time.Now().GoString()
-				time.Sleep(1 * time.Second)
+			if err := keyboard.Open(); err != nil {
+				panic(err)
 			}
-			close(keys)
+			defer keyboard.Close()
+
+			for {
+				char, key, err := keyboard.GetKey()
+				if err != nil {
+					panic(err)
+				}
+				if key == EXIT_KEY {
+					os.Exit(0)
+				}
+
+				go func() {
+					keys <- fmt.Sprintln("char ", char, " key ", key)
+				}()
+			}
 		}()
 		return keys
-
 	}()
 
 	go func(ch <-chan string) {
@@ -41,32 +51,6 @@ func main() {
 			fmt.Println("data from keys:", data)
 		}
 	}(keys)
-
-	wg.Wait()
-}
-
-func old() {
-	keys := make(chan string)
-
-	var wg sync.WaitGroup
-
-	wg.Add(1)
-	go func() {
-		ticker := time.NewTicker(1 * time.Second)
-		defer ticker.Stop()
-
-		for {
-			for t := range ticker.C {
-				keys <- t.String()
-			}
-		}
-	}()
-
-	go func() {
-		for data := range keys {
-			fmt.Println("data from keys:", data)
-		}
-	}()
 
 	wg.Wait()
 }
@@ -80,8 +64,8 @@ func printKeys(keys <-chan string) {
 
 }
 
-func getFingers() chan string {
-	keys := make(chan string, 5)
+func getFingers() <-chan string {
+	keys := make(chan string)
 	if err := keyboard.Open(); err != nil {
 		panic(err)
 	}
