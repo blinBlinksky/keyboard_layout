@@ -165,7 +165,7 @@ func makeRectangleWithLabel(label string, width float32) Key {
 }
 
 func makeRectangleForKey(char rune, width float32) Key {
-	rect := canvas.NewRectangle(color.White)
+	rect := canvas.NewRectangle(color.Black)
 	rect.SetMinSize(fyne.NewSize(width, 50))
 	rect.StrokeColor = color.Black
 	rect.StrokeWidth = 1
@@ -343,13 +343,13 @@ func drawKeys(keys <-chan finger) {
 			if pressed, ok := keyboard[fing.char]; ok {
 				fmt.Println("нашел :", pressed.rect)
 				fyne.Do(func() {
-					pressed.rect.FillColor = color.RGBA{155, 155, 155, 1}
+					pressed.rect.FillColor = color.White
 					pressed.rect.Refresh()
 
 					go func(r *canvas.Rectangle) {
 						time.Sleep(50 * time.Millisecond)
 						fyne.Do(func() {
-							r.FillColor = color.White
+							r.FillColor = color.Black
 							r.Refresh()
 						})
 					}(pressed.rect)
