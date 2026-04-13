@@ -11,6 +11,7 @@ import (
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/widget"
 	"github.com/eiannone/keyboard"
 )
 
@@ -151,57 +152,87 @@ func drawContent(keys <-chan string) {
 	w.ShowAndRun()
 }
 
+func makeRectangleWithLabel(label string, width float32) *fyne.Container {
+	rect := canvas.NewRectangle(color.White)
+	rect.SetMinSize(fyne.NewSize(width, 50))
+	rect.StrokeColor = color.Black
+	rect.StrokeWidth = 1
+
+	text := widget.NewLabel(label)
+	text.Alignment = fyne.TextAlignCenter
+
+	return container.NewMax(rect, container.NewCenter(text))
+}
+
+func makeRectangleForKey(char rune, width float32) Key {
+	rect := canvas.NewRectangle(color.White)
+	rect.SetMinSize(fyne.NewSize(width, 50))
+	rect.StrokeColor = color.Black
+	rect.StrokeWidth = 1
+
+	label := widget.NewLabel(string(char))
+	label.Alignment = fyne.TextAlignCenter
+
+	return Key{container.NewMax(rect, container.NewCenter(label)), rect}
+}
+
+type Key struct {
+	cont *fyne.Container
+	rect *canvas.Rectangle
+}
+
+func makeKeyboardKeyBinding() map[rune]Key {
+	normalWidth := float32(60)
+
+	km := make(map[rune]Key)
+	km['q'] = makeRectangleForKey('q', normalWidth)
+	km['w'] = makeRectangleForKey('w', normalWidth)
+	km['e'] = makeRectangleForKey('e', normalWidth)
+	return km
+}
+
+func makeKeyboard() (*fyne.Container, map[rune]Key) {
+	keyboard := makeKeyboardKeyBinding()
+
+	row1 := container.NewHBox(
+		keyboard['q'].cont, keyboard['w'].cont, keyboard['e'].cont,
+	)
+
+	content := container.NewVBox()
+	content.Add(row1)
+	return content, keyboard
+}
+
 func drawKeys(keys <-chan finger) {
 
 	a := app.New()
 	w := a.NewWindow("w")
-
-	//draw two squares depend on map keys change their color from white to black
-
-	rec1 := canvas.NewRectangle(color.White)
-	rec1.Resize(fyne.NewSize(50, 50))
-	rec2 := canvas.NewRectangle(color.White)
-	rec2.Resize(fyne.NewSize(50, 50))
-	rec3 := canvas.NewRectangle(color.White)
-	rec3.Resize(fyne.NewSize(50, 50))
-
-	box := container.NewHBox(rec1, rec2, rec3)
+	keyboardVisual, keyboard := makeKeyboard()
+	box := container.NewHBox(keyboardVisual)
 	w.SetContent(box)
-
-	km := make(map[rune]*canvas.Rectangle)
-	km['q'] = rec1
-	km['w'] = rec2
-	km['r'] = rec3
-
-	uncolor := make(chan finger)
 
 	go func() {
 		ticker := time.NewTicker(50 * time.Millisecond)
 		defer ticker.Stop()
 
 		for fing := range keys {
-			if pressed, ok := km[fing.char]; ok {
+			if pressed, ok := keyboard[fing.char]; ok {
+				fmt.Println("нашел :", pressed.rect)
 				fyne.Do(func() {
-					pressed.FillColor = color.RGBA{255, 255, 255, 1}
+					pressed.rect.FillColor = color.RGBA{155, 155, 155, 1}
+					pressed.rect.Refresh()
+
+					go func(r *canvas.Rectangle) {
+						time.Sleep(50 * time.Millisecond)
+						fyne.Do(func() {
+							r.FillColor = color.White
+							r.Refresh()
+						})
+					}(pressed.rect)
 				})
-
 			}
+			fmt.Print(fing)
 
-		}
-	}()
-
-	go func() {
-		for range uncolor {
-			//yet
-			time.Sleep(50 * time.Millisecond)
-
-			fin := <-uncolor
-
-			char := fin.char
-			but := km[char]
-			fyne.Do(func() {
-				but.FillColor = color.RGBA{255, 255, 255, 1}
-			})
 		}
 	}()
 
