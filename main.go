@@ -20,74 +20,53 @@ func main() {
 	var wg sync.WaitGroup
 
 	wg.Add(1)
-	keys := func() <-chan string {
-		keys := make(chan string)
+	keys := getFingers()
 
-		go func() {
-			if err := keyboard.Open(); err != nil {
-				panic(err)
-			}
-			defer keyboard.Close()
-
-			for {
-				char, key, err := keyboard.GetKey()
-				if err != nil {
-					panic(err)
-				}
-				if key == EXIT_KEY {
-					os.Exit(0)
-				}
-
-				go func() {
-					keys <- fmt.Sprintln("char ", char, " key ", key)
-				}()
-			}
-		}()
-		return keys
-	}()
-
-	go func(ch <-chan string) {
-		for data := range ch {
-			fmt.Println("data from keys:", data)
-		}
-	}(keys)
-
+	drawContent(keys)
 	wg.Wait()
 }
 
-func printKeys(keys <-chan string) {
-	go func() {
-		for data := range keys {
-			fmt.Println(data)
-		}
-	}()
-
-}
-
 func getFingers() <-chan string {
+	// нужно ли закрывать канал keys и зачем ?
 	keys := make(chan string)
-	if err := keyboard.Open(); err != nil {
-		panic(err)
-	}
-	defer keyboard.Close()
-	for {
-		char, key, err := keyboard.GetKey()
-		if err != nil {
+
+	go func() {
+		if err := keyboard.Open(); err != nil {
 			panic(err)
 		}
-		if key == EXIT_KEY {
-			os.Exit(0)
+		defer keyboard.Close()
+
+		for {
+			char, key, err := keyboard.GetKey()
+			if err != nil {
+				panic(err)
+			}
+			if key == EXIT_KEY {
+				os.Exit(0)
+			}
+
+			go func() {
+				keys <- fmt.Sprintln("char ", char, " key ", key)
+			}()
 		}
+	}()
+	return keys
+}
 
-		go func() {
-			keys <- fmt.Sprintln("char ", char, " key ", key)
-		}()
-		// нужно ли закрывать канал и зачем это делать ?
-
+func printKeys(keys <-chan string) {
+	for data := range keys {
+		fmt.Println(data)
 	}
 }
 
-func drawContent() {
+func timerPrint(keys <-chan string) {
+	ticker := time.NewTicker(500 * time.Microsecond)
+	for range ticker.C {
+		fmt.Println(<-keys)
+	}
+}
+
+func drawContent(keys <-chan string) {
 	a := app.New()
 	w := a.NewWindow("Hello")
 
@@ -97,10 +76,10 @@ func drawContent() {
 	w.SetContent(output)
 
 	go func() {
-		ticker := time.NewTicker(time.Second)
+		ticker := time.NewTicker(500 * time.Microsecond)
 		for range ticker.C {
 			fyne.Do(func() {
-				output.Text = time.Now().Format(time.TimeOnly)
+				output.Text = <-keys
 				output.Refresh()
 			})
 		}
