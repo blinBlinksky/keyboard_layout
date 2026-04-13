@@ -20,8 +20,8 @@ func main() {
 	var wg sync.WaitGroup
 
 	wg.Add(1)
-	keys := getFingers()
 
+	keys := getFingers()
 	drawContent(keys)
 	wg.Wait()
 }
@@ -53,6 +53,19 @@ func getFingers() <-chan string {
 	return keys
 }
 
+func generate() <-chan string {
+	keys := make(chan string)
+	go func() {
+		for range 10 {
+			keys <- time.Now().Format(time.TimeOnly)
+			time.Sleep(1 * time.Second)
+		}
+		close(keys)
+	}()
+
+	return keys
+}
+
 func printKeys(keys <-chan string) {
 	for data := range keys {
 		fmt.Println(data)
@@ -70,19 +83,34 @@ func drawContent(keys <-chan string) {
 	a := app.New()
 	w := a.NewWindow("Hello")
 
-	output := canvas.NewText(time.Now().Format(time.TimeOnly), color.NRGBA{G: 0xff, A: 0xff})
+	output := canvas.NewText("", color.NRGBA{G: 0xff, A: 0xff})
 	output.TextStyle.Monospace = true
 	output.TextSize = 32
 	w.SetContent(output)
 
 	go func() {
-		ticker := time.NewTicker(500 * time.Microsecond)
-		for range ticker.C {
-			fyne.Do(func() {
-				output.Text = <-keys
-				output.Refresh()
-			})
+		ticker := time.NewTicker(100 * time.Millisecond)
+		defer ticker.Stop()
+
+		var currentText string
+
+		for {
+			select {
+			case text, ok := <-keys:
+				if !ok {
+					return
+				}
+				currentText = text
+			case <-ticker.C:
+				if currentText != "" {
+					fyne.Do(func() {
+						output.Text = currentText
+						output.Refresh()
+					})
+				}
+			}
 		}
 	}()
+
 	w.ShowAndRun()
 }
