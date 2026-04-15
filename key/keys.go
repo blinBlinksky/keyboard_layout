@@ -39,3 +39,20 @@ func GetFingersChan(exitKey keyboard.Key) <-chan Finger {
 	}()
 	return keys
 }
+
+func MapRuneFromKey(key keyboard.Key) rune {
+	switch key {
+	case 32:
+		return ' '
+	case 9:
+		return '\t'
+	case 13:
+		return '\r'
+	case 127:
+		return '\b'
+	case 27:
+		return '\x1b'
+	default:
+		return 0
+	}
+}

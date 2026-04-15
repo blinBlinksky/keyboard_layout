@@ -15,7 +15,7 @@ type Key struct {
 }
 
 func makeRectangleWithLabel(label string, width float32) Key {
-	rect := canvas.NewRectangle(color.White)
+	rect := canvas.NewRectangle(color.Black)
 	rect.SetMinSize(fyne.NewSize(width, 50))
 	rect.StrokeColor = color.Black
 	rect.StrokeWidth = 1
@@ -107,6 +107,10 @@ func makeKeyboardKeyBinding() map[rune]Key {
 	km['\r'] = makeRectangleWithLabel("Enter", extraWideWidth)
 	km['\b'] = makeRectangleWithLabel("Backspace", wideWidth)
 	km['\x1b'] = makeRectangleWithLabel("Esc", normalWidth)
+	// ALT?
+	// SHIFT
+	// CAPSLOCK
+	// ALT TAB
 
 	// Добавляем поддержку заглавных букв
 	km['Q'] = km['q']
@@ -146,21 +150,21 @@ func MakeKeyboard() (*fyne.Container, map[rune]Key) {
 		keyboard['`'].Cont, keyboard['1'].Cont, keyboard['2'].Cont, keyboard['3'].Cont,
 		keyboard['4'].Cont, keyboard['5'].Cont, keyboard['6'].Cont, keyboard['7'].Cont,
 		keyboard['8'].Cont, keyboard['9'].Cont, keyboard['0'].Cont, keyboard['-'].Cont,
-		keyboard['='].Cont, keyboard['\\'].Cont,
+		keyboard['='].Cont, keyboard['\b'].Cont,
 	)
 
 	// Ряд 2: QWERTYUIOP
 	row2 := container.NewHBox(
-		keyboard['q'].Cont, keyboard['w'].Cont, keyboard['e'].Cont, keyboard['r'].Cont,
+		keyboard['\t'].Cont, keyboard['q'].Cont, keyboard['w'].Cont, keyboard['e'].Cont, keyboard['r'].Cont,
 		keyboard['t'].Cont, keyboard['y'].Cont, keyboard['u'].Cont, keyboard['i'].Cont,
-		keyboard['o'].Cont, keyboard['p'].Cont, keyboard['['].Cont, keyboard[']'].Cont,
+		keyboard['o'].Cont, keyboard['p'].Cont, keyboard['['].Cont, keyboard[']'].Cont, keyboard['\\'].Cont,
 	)
 
 	// Ряд 3: ASDFGHJKL
 	row3 := container.NewHBox(
 		keyboard['a'].Cont, keyboard['s'].Cont, keyboard['d'].Cont, keyboard['f'].Cont,
 		keyboard['g'].Cont, keyboard['h'].Cont, keyboard['j'].Cont, keyboard['k'].Cont,
-		keyboard['l'].Cont, keyboard[';'].Cont, keyboard['\''].Cont,
+		keyboard['l'].Cont, keyboard[';'].Cont, keyboard['\''].Cont, keyboard['\r'].Cont,
 	)
 
 	// Ряд 4: ZXCVBNM
@@ -170,14 +174,24 @@ func MakeKeyboard() (*fyne.Container, map[rune]Key) {
 		keyboard['.'].Cont, keyboard['/'].Cont,
 	)
 
+	escRow := container.NewHBox(
+		keyboard['\x1b'].Cont,
+	)
+
+	spaceRow := container.NewHBox(
+		keyboard[' '].Cont,
+	)
+
 	// Ряд 5: Пробел (опционально, если нужен)
 	// row5 := container.NewHBox(keyboard[' '].cont)
 
 	content := container.NewVBox(
+		escRow,
 		row1,
 		row2,
 		row3,
 		row4,
+		spaceRow,
 		// row5, // Раскомментировать если нужен пробел
 	)
 

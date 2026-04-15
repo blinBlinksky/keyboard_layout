@@ -13,6 +13,14 @@ import (
 	"fyne.io/fyne/v2/container"
 )
 
+/*
+TODO:
+- include keys processing (not only chars)
+- should be colored as long as pressed
+- the app should work not only in terminal it should be overlayed
+- most pressed key -> prometheyus
+*/
+
 const (
 	EXIT_KEY = 3
 )
@@ -35,7 +43,11 @@ func drawKeys(keys <-chan key.Finger) {
 		defer ticker.Stop()
 
 		for fing := range keys {
-			if pressed, ok := keyboard[fing.Char]; ok {
+			button := fing.Char
+			if fing.Key != 0 {
+				button = key.MapRuneFromKey(fing.Key)
+			}
+			if pressed, ok := keyboard[button]; ok {
 				fyne.Do(func() {
 					pressed.Rect.FillColor = color.White
 					pressed.Rect.Refresh()
