@@ -3,13 +3,12 @@ package main
 import (
 	"fmt"
 	"image/color"
+	"os"
 	"skeys/key"
 	"skeys/screen"
-	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
-	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 )
 
@@ -26,11 +25,11 @@ const (
 )
 
 func main() {
-	keys := key.GetFingersChan(EXIT_KEY)
+	keys := key.GetKeyEvents()
 	drawKeys(keys)
 }
 
-func drawKeys(keys <-chan key.Finger) {
+func drawKeys(keys <-chan key.KeyEvent) {
 
 	a := app.New()
 	w := a.NewWindow("w")
@@ -38,34 +37,40 @@ func drawKeys(keys <-chan key.Finger) {
 	box := container.NewHBox(keyboardVisual)
 	w.SetContent(box)
 
-	go func() {
-		ticker := time.NewTicker(50 * time.Millisecond)
-		defer ticker.Stop()
-
-		for fing := range keys {
-			button := fing.Char
-			if fing.Key != 0 {
-				button = key.MapRuneFromKey(fing.Key)
-			}
-			if pressed, ok := keyboard[button]; ok {
-				fyne.Do(func() {
-					pressed.Rect.FillColor = color.White
-					pressed.Rect.Refresh()
-
-					go func(r *canvas.Rectangle) {
-						time.Sleep(50 * time.Millisecond)
-						fyne.Do(func() {
-							r.FillColor = color.Black
-							r.Refresh()
-						})
-					}(pressed.Rect)
-				})
-			}
-			fmt.Print(fing)
-
-		}
-	}()
+	processKeys(keys, keyboard)
 
 	w.Resize(fyne.NewSize(350, 500))
 	w.ShowAndRun()
+}
+
+func processKeys(keys <-chan key.KeyEvent, keyboard map[rune]screen.Key) {
+	go func() {
+		for event := range keys {
+
+			button := key.MapKeyCodeToRune(event.KeyCode)
+
+			if event.KeyChar == EXIT_KEY {
+				os.Exit(0)
+			}
+
+			if pressed, ok := keyboard[button]; ok {
+				fmt.Print("found:")
+				if event.IsDown {
+					fyne.Do(func() {
+						pressed.Rect.FillColor = color.White
+						pressed.Rect.Refresh()
+					})
+				} else {
+					fyne.Do(func() {
+						pressed.Rect.FillColor = color.Black
+						pressed.Rect.Refresh()
+					})
+				}
+
+			}
+			fmt.Printf("KeyCode=%d, KeyChar=%d, Char=%q\n",
+				event.KeyCode, event.KeyChar, event.KeyChar)
+		}
+	}()
+
 }
