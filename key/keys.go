@@ -98,6 +98,7 @@ func MapKeyCodeToRune(code uint16) rune {
 		29:  '⌃', // Left Control
 		97:  '⌃', // Right Control
 		55:  '⌘', // Left Command
+		58:  '⇪',
 	}
 
 	if char, ok := keyMap[code]; ok {

@@ -15,9 +15,9 @@ type Key struct {
 }
 
 func makeRectangleWithLabel(label string, width float32) Key {
-	rect := canvas.NewRectangle(color.Black)
+	rect := canvas.NewRectangle(color.Transparent)
 	rect.SetMinSize(fyne.NewSize(width, 50))
-	rect.StrokeColor = color.Black
+	rect.StrokeColor = color.White
 	rect.StrokeWidth = 1
 
 	text := widget.NewLabel(label)
@@ -27,15 +27,21 @@ func makeRectangleWithLabel(label string, width float32) Key {
 }
 
 func makeRectangleForKey(char rune, width float32) Key {
-	rect := canvas.NewRectangle(color.Black)
+	rect := canvas.NewRectangle(color.Transparent)
 	rect.SetMinSize(fyne.NewSize(width, 50))
-	rect.StrokeColor = color.Black
+	rect.StrokeColor = color.White
 	rect.StrokeWidth = 1
 
 	label := widget.NewLabel(string(char))
 	label.Alignment = fyne.TextAlignCenter
 
 	return Key{container.NewMax(rect, container.NewCenter(label)), rect}
+}
+
+func makeEmptyRectangle(width float32) Key {
+	rect := canvas.NewRectangle(color.Transparent)
+	rect.SetMinSize(fyne.NewSize(width, 50))
+	return Key{container.NewMax(rect), rect}
 }
 
 func makeKeyboardKeyBinding() map[rune]Key {
@@ -107,10 +113,12 @@ func makeKeyboardKeyBinding() map[rune]Key {
 	km['\r'] = makeRectangleWithLabel("Enter", extraWideWidth)
 	km['\b'] = makeRectangleWithLabel("Backspace", wideWidth)
 	km['\x1b'] = makeRectangleWithLabel("Esc", normalWidth)
-	// ALT?
-	// SHIFT
-	// CAPSLOCK
-	// ALT TAB
+	km['⇧'] = makeRectangleWithLabel("Shift", normalWidth)
+	km['⌃'] = makeRectangleWithLabel("Control", normalWidth)
+	km['⌘'] = makeRectangleWithLabel("Command", normalWidth)
+	km['⌥'] = makeRectangleWithLabel("Option", normalWidth)
+	km['⇪'] = makeRectangleWithLabel("CAPSLOCK", wideWidth)
+	km['*'] = makeEmptyRectangle(normalWidth)
 
 	// Добавляем поддержку заглавных букв
 	km['Q'] = km['q']
@@ -143,6 +151,53 @@ func makeKeyboardKeyBinding() map[rune]Key {
 	return km
 }
 
+func MakeHalfKeyboard() (*fyne.Container, map[rune]Key) {
+	keyboard := makeKeyboardKeyBinding()
+
+	keyboard[' '] = makeRectangleWithLabel(" ", float32(150))
+
+	row1 := container.NewHBox(
+		keyboard['*'].Cont, keyboard['1'].Cont, keyboard['2'].Cont, keyboard['3'].Cont,
+		keyboard['4'].Cont, keyboard['5'].Cont,
+	)
+
+	// Ряд 2: QWERTYUIOP
+	row2 := container.NewHBox(
+		keyboard['\t'].Cont, keyboard['q'].Cont, keyboard['w'].Cont, keyboard['e'].Cont, keyboard['r'].Cont,
+		keyboard['t'].Cont,
+	)
+
+	// Ряд 3: ASDFGHJKL
+	row3 := container.NewHBox(
+		keyboard['⇪'].Cont, keyboard['a'].Cont, keyboard['s'].Cont, keyboard['d'].Cont, keyboard['f'].Cont,
+		keyboard['g'].Cont,
+	)
+
+	// Ряд 4: ZXCVBNM
+	row4 := container.NewHBox(
+		keyboard['⇧'].Cont, keyboard['z'].Cont, keyboard['x'].Cont, keyboard['c'].Cont, keyboard['v'].Cont,
+		keyboard['b'].Cont,
+	)
+
+	spaceRow := container.NewHBox(
+		keyboard['⌃'].Cont,
+		keyboard['⌥'].Cont,
+		keyboard['⌘'].Cont,
+		keyboard[' '].Cont,
+	)
+
+	content := container.NewVBox(
+		row1,
+		row2,
+		row3,
+		row4,
+		spaceRow,
+		// row5, // Раскомментировать если нужен пробел
+	)
+
+	return content, keyboard
+}
+
 func MakeKeyboard() (*fyne.Container, map[rune]Key) {
 	keyboard := makeKeyboardKeyBinding()
 
@@ -162,14 +217,14 @@ func MakeKeyboard() (*fyne.Container, map[rune]Key) {
 
 	// Ряд 3: ASDFGHJKL
 	row3 := container.NewHBox(
-		keyboard['a'].Cont, keyboard['s'].Cont, keyboard['d'].Cont, keyboard['f'].Cont,
+		keyboard['⇧'].Cont, keyboard['a'].Cont, keyboard['s'].Cont, keyboard['d'].Cont, keyboard['f'].Cont,
 		keyboard['g'].Cont, keyboard['h'].Cont, keyboard['j'].Cont, keyboard['k'].Cont,
 		keyboard['l'].Cont, keyboard[';'].Cont, keyboard['\''].Cont, keyboard['\r'].Cont,
 	)
 
 	// Ряд 4: ZXCVBNM
 	row4 := container.NewHBox(
-		keyboard['z'].Cont, keyboard['x'].Cont, keyboard['c'].Cont, keyboard['v'].Cont,
+		keyboard['⇧'].Cont, keyboard['z'].Cont, keyboard['x'].Cont, keyboard['c'].Cont, keyboard['v'].Cont,
 		keyboard['b'].Cont, keyboard['n'].Cont, keyboard['m'].Cont, keyboard[','].Cont,
 		keyboard['.'].Cont, keyboard['/'].Cont,
 	)
@@ -179,11 +234,13 @@ func MakeKeyboard() (*fyne.Container, map[rune]Key) {
 	)
 
 	spaceRow := container.NewHBox(
+		keyboard['⌃'].Cont,
+		keyboard['⌥'].Cont,
+		keyboard['⌘'].Cont,
 		keyboard[' '].Cont,
+		keyboard['⌘'].Cont,
+		keyboard['⌥'].Cont,
 	)
-
-	// Ряд 5: Пробел (опционально, если нужен)
-	// row5 := container.NewHBox(keyboard[' '].cont)
 
 	content := container.NewVBox(
 		escRow,

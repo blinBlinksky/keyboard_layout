@@ -33,7 +33,7 @@ func drawKeys(keys <-chan key.KeyEvent) {
 
 	a := app.New()
 	w := a.NewWindow("w")
-	keyboardVisual, keyboard := screen.MakeKeyboard()
+	keyboardVisual, keyboard := screen.MakeHalfKeyboard()
 	box := container.NewHBox(keyboardVisual)
 	w.SetContent(box)
 
@@ -62,7 +62,7 @@ func processKeys(keys <-chan key.KeyEvent, keyboard map[rune]screen.Key) {
 					})
 				} else {
 					fyne.Do(func() {
-						pressed.Rect.FillColor = color.Black
+						pressed.Rect.FillColor = color.Transparent
 						pressed.Rect.Refresh()
 					})
 				}
